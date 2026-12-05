@@ -1,0 +1,712 @@
+/* ==========================================================
+   SheSafe: style.css
+   "Tactical Safety Dark-Glass" theme
+     Background  #0D0F14   Cards   #161A23
+     Text        #F8F9FA   Labels  #94A3B8
+     Crimson     #FF2A55   Amber   #FFB703   Emerald #10B981
+   Fonts: Plus Jakarta Sans (headings), Inter (UI text),
+          JetBrains Mono (GPS numbers & times).
+   Every font has system fallbacks, so it still looks fine offline.
+   ========================================================== */
+
+/* ---------- 1. Design variables ---------- */
+:root {
+  --bg: #0D0F14;
+  --card: #161A23;
+  --card-2: #1C2130;
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --text: #F8F9FA;
+  --muted: #94A3B8;
+  --crimson: #FF2A55;
+  --crimson-dark: #C2103A;
+  --crimson-glow: rgba(255, 42, 85, 0.45);
+  --amber: #FFB703;
+  --emerald: #10B981;
+  --radius: 18px;
+
+  --font-head: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+
+/* ---------- 2. Basic reset ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-ui);
+  background: radial-gradient(circle at 50% 0%, #1A1F2B, #05060A 70%);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .sos-text, .fc-name { font-family: var(--font-head); }
+.mono { font-family: var(--font-mono); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* Line icons (inline SVG, inherit the text colour) */
+.ico {
+  width: 18px; height: 18px; flex-shrink: 0;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.hidden { display: none !important; }
+
+/* ---------- 3. Phone frame ---------- */
+.app {
+  position: relative;
+  width: 100%;
+  max-width: 430px;                    /* phone width on desktop */
+  height: 100vh;
+  height: 100dvh;                      /* correct height on mobile browsers */
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* On wide screens draw it like a real phone */
+@media (min-width: 600px) {
+  .app {
+    height: 880px;
+    max-height: 95vh;
+    border-radius: 40px;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 0 0 10px #050608, 0 0 0 11px #2A2F3A, 0 30px 80px rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* Crimson glow over the whole app while SOS is active */
+.alert-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 30%, rgba(255, 42, 85, 0.45), rgba(255, 42, 85, 0.08) 60%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.app.alert-mode .alert-overlay { opacity: 1; animation: alertPulse 1.2s infinite; }
+
+/* ---------- 4. Header ---------- */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 18px 12px;
+  background: linear-gradient(to bottom, rgba(13, 15, 20, 0.95), rgba(13, 15, 20, 0.6));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--glass-border);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-logo {
+  width: 38px; height: 38px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  color: var(--crimson);
+  background: rgba(255, 42, 85, 0.12);
+  border: 1px solid rgba(255, 42, 85, 0.3);
+}
+.brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+.tagline { font-size: 11.5px; color: var(--muted); }
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.8px;
+  padding: 6px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.04);
+}
+.status-pill i { width: 8px; height: 8px; border-radius: 50%; }
+.status-pill.safe { color: var(--emerald); }
+.status-pill.safe i { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+.status-pill.danger { color: #fff; background: var(--crimson); border-color: var(--crimson); }
+.status-pill.danger i { background: #fff; animation: blink 0.6s infinite; }
+
+/* ---------- 5. SOS active banner ---------- */
+.sos-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 10px 14px 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--crimson), var(--crimson-dark));
+  box-shadow: 0 8px 30px var(--crimson-glow);
+  animation: slideDown 0.35s ease;
+}
+.sos-banner-text { display: flex; flex-direction: column; font-size: 12px; }
+.sos-banner-text strong { font-family: var(--font-head); font-size: 16px; letter-spacing: 1px; }
+
+/* ---------- 6. Scroll area & animated views ---------- */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;                   /* so JS can measure card positions inside it */
+  padding: 16px;
+  scrollbar-width: none;
+}
+.content::-webkit-scrollbar { display: none; }
+.view { display: none; }
+.view.active { display: block; }
+/* Slide direction is chosen in script.js (left or right) */
+.view.slide-left  { animation: slideFromRight 0.32s cubic-bezier(.2, .8, .2, 1); }
+.view.slide-right { animation: slideFromLeft 0.32s cubic-bezier(.2, .8, .2, 1); }
+
+/* ---------- 7. Trigger mode + sound toggle ---------- */
+.mode-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.segmented {
+  display: flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--glass-border);
+}
+.seg {
+  border: none; background: none;
+  padding: 7px 12px;
+  font-size: 12.5px; font-weight: 600;
+  color: var(--muted);
+  border-radius: 9px;
+  transition: background 0.2s, color 0.2s;
+}
+.seg.active { background: var(--card-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--glass-border); }
+
+.icon-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px;
+  font-size: 12.5px; font-weight: 600;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--glass-border);
+  color: var(--muted);
+}
+.icon-toggle.on { color: var(--emerald); border-color: rgba(16, 185, 129, 0.35); }
+.icon-toggle .ico-off, .icon-toggle.on .ico-on { display: inline; }
+.icon-toggle .ico-on, .icon-toggle.on .ico-off { display: none; }
+
+/* ---------- 8. Radar SOS button ---------- */
+.sos-stage {
+  position: relative;
+  width: 260px; height: 260px;
+  margin: 18px auto 6px;
+  display: grid; place-items: center;
+}
+/* Three expanding rings = radar pulse */
+.radar-ring {
+  position: absolute;
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  border: 2px solid var(--crimson);
+  opacity: 0;
+  animation: radarPulse 3s ease-out infinite;
+}
+.radar-ring.r2 { animation-delay: 1s; }
+.radar-ring.r3 { animation-delay: 2s; }
+/* Faster, stronger pulse while counting down or active */
+.sos-stage.counting .radar-ring { animation-duration: 1.2s; }
+.sos-stage.active .radar-ring { animation-duration: 0.9s; border-width: 3px; }
+
+/* SVG countdown ring */
+.countdown-ring {
+  position: absolute;
+  width: 220px; height: 220px;
+  transform: rotate(-90deg);            /* start from the top */
+}
+.ring-track, .ring-progress { fill: none; stroke-width: 6; }
+.ring-track { stroke: rgba(255, 255, 255, 0.06); }
+.ring-progress {
+  stroke: var(--amber);
+  stroke-linecap: round;
+  stroke-dasharray: 641;                /* 2 x PI x r(102) ≈ 641 */
+  stroke-dashoffset: 641;               /* empty ring */
+  filter: drop-shadow(0 0 6px rgba(255, 183, 3, 0.7));
+}
+
+.sos-btn {
+  position: relative;
+  width: 178px; height: 178px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: radial-gradient(circle at 35% 28%, #FF6A88, var(--crimson) 45%, var(--crimson-dark));
+  color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: 0 0 40px var(--crimson-glow), 0 0 90px rgba(255, 42, 85, 0.25), inset 0 -8px 20px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease, box-shadow 0.3s;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;                    /* needed for hold-to-trigger on phones */
+}
+.sos-btn:active, .sos-btn.pressed { transform: scale(0.96); }
+.sos-stage.active .sos-btn { box-shadow: 0 0 60px var(--crimson), 0 0 140px var(--crimson-glow); }
+.sos-text { font-size: 54px; font-weight: 800; letter-spacing: 4px; line-height: 1; }
+.sos-sub { font-size: 12.5px; opacity: 0.9; margin-top: 6px; font-weight: 500; }
+
+.hint { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+.cancel-btn { display: flex; margin: 0 auto 16px; }
+
+/* ---------- 9. Cards (glass) ---------- */
+.card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0)) , var(--card);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.section-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--muted); margin: 6px 2px 10px;
+}
+.tag {
+  font-size: 11px; font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tag.live { color: var(--emerald); border-color: rgba(16, 185, 129, 0.35); }
+.tag.demo { color: var(--amber); border-color: rgba(255, 183, 3, 0.35); }
+.tag.warn { color: var(--crimson); border-color: rgba(255, 42, 85, 0.35); }
+.small { font-size: 12.5px; }
+.muted { color: var(--muted); }
+
+.notice {
+  font-size: 12.5px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  color: #FFE2A0;
+  background: rgba(255, 183, 3, 0.08);
+  border: 1px solid rgba(255, 183, 3, 0.28);
+}
+
+/* ---------- 10. Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 11px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;                  /* square-ish, not pill-shaped */
+  font-size: 13.5px; font-weight: 600;
+  color: #fff;
+  text-decoration: none;
+  transition: transform 0.12s ease, filter 0.2s, opacity 0.2s;
+}
+.btn:active { transform: scale(0.96); }        /* haptic-style press */
+.btn:hover { filter: brightness(1.1); }
+.btn.full { width: 100%; margin-top: 10px; }
+.btn.disabled { opacity: 0.35; pointer-events: none; }
+.btn-red { background: var(--crimson); box-shadow: 0 6px 20px rgba(255, 42, 85, 0.3); }
+.btn-green { background: var(--emerald); }
+.btn-glass { background: rgba(255, 255, 255, 0.06); border-color: var(--glass-border); }
+.btn-ghost { background: transparent; border-color: rgba(255, 42, 85, 0.5); color: var(--crimson); }
+.btn-safe { background: #fff; color: #0A7A55; white-space: nowrap; font-weight: 700; }
+.btn-whatsapp { background: #1FAF5A; }
+.btn-sms { background: #2F6FED; }
+.btn-small { padding: 7px 10px; font-size: 12.5px; border-radius: 6px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-row .btn { flex: 1 1 auto; }
+
+/* ---------- 11. Dispatch card ---------- */
+.dispatch {
+  border-color: rgba(255, 42, 85, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 42, 85, 0.2), 0 10px 40px rgba(255, 42, 85, 0.18);
+  animation: rise 0.35s ease;
+}
+.dispatch textarea {
+  width: 100%;
+  margin: 8px 0 10px;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  resize: none;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--glass-border);
+}
+.contact-send-list { list-style: none; margin-top: 8px; }
+.contact-send-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 9px 0;
+  font-size: 13.5px;
+  border-top: 1px solid var(--glass-border);
+}
+.contact-send-list .btn-row { flex-wrap: nowrap; }
+
+/* ---------- 12. Quick tools ---------- */
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.tool {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  padding: 12px;
+  text-align: left;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--glass-border);
+  transition: transform 0.12s, border-color 0.2s, background 0.2s;
+}
+.tool:active { transform: scale(0.96); }
+.tool-icon { display: flex; margin-bottom: 6px; color: var(--crimson); }
+.tool-icon .ico { width: 22px; height: 22px; }
+.tool-name { font-size: 13px; font-weight: 700; }
+.tool-sub { font-size: 11px; color: var(--muted); }
+.tool.on { border-color: var(--crimson); background: rgba(255, 42, 85, 0.12); }
+.tool.on .tool-sub { color: var(--crimson); font-weight: 700; }
+.tool.waiting { border-color: var(--amber); }
+.tool.waiting .tool-sub { color: var(--amber); }
+
+/* ---------- 13. Live radar widget ---------- */
+.radar {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 1 / 1;
+  margin: 12px auto 14px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.10), rgba(16, 185, 129, 0.02) 70%), #0A0D12;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+/* Rings + cross lines drawn with gradients */
+.radar-grid {
+  position: absolute; inset: 0;
+  background:
+    repeating-radial-gradient(circle, transparent 0 calc(25% - 1px), rgba(16, 185, 129, 0.18) calc(25% - 1px) 25%),
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(16, 185, 129, 0.18) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(16, 185, 129, 0.18) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  background-size: 141.4% 141.4%, 100% 100%, 100% 100%;
+  background-position: center;
+}
+/* Rotating sweep beam */
+.radar-sweep {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(16, 185, 129, 0.35), rgba(16, 185, 129, 0) 60deg, transparent 360deg);
+  animation: spin 4s linear infinite;
+}
+/* "You are here" dot */
+.radar-me {
+  position: absolute; left: 50%; top: 50%;
+  width: 14px; height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--emerald);
+  box-shadow: 0 0 14px var(--emerald);
+  z-index: 2;
+}
+/* GPS accuracy circle (size set by script.js) */
+.radar-accuracy {
+  position: absolute; left: 50%; top: 50%;
+  width: 30px; height: 30px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  animation: accPulse 2s ease-in-out infinite;
+}
+/* Police station pins */
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center;
+  z-index: 3;
+  text-decoration: none;
+}
+.pin-dot {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #3B82F6;
+  border: 2px solid #fff;
+  box-shadow: 0 0 10px #3B82F6;
+}
+.pin.nearest { z-index: 4; }
+.pin.nearest .pin-dot { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+.pin-label {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text);
+  white-space: nowrap;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.75);
+  display: none;                        /* only the nearest label shows; others on hover */
+}
+.pin.nearest .pin-label, .pin:hover .pin-label, .pin:focus .pin-label { display: block; }
+.radar-scale {
+  position: absolute; bottom: 8%; left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: var(--emerald);
+  background: rgba(0, 0, 0, 0.55);
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+.loc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.loc-grid > div {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--glass-border);
+}
+.label { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+.value { font-size: 13.5px; font-weight: 700; word-break: break-all; }
+
+/* ---------- 14. Toggle switch ---------- */
+.toggle {
+  position: relative;                   /* keeps the hidden checkbox inside the card */
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 14px; padding-top: 12px;
+  border-top: 1px dashed var(--glass-border);
+  font-size: 13.5px; font-weight: 600;
+  cursor: pointer;
+}
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.slider {
+  position: relative; flex-shrink: 0;
+  width: 46px; height: 26px;
+  border-radius: 6px;
+  background: #2A3040;
+  transition: background 0.2s;
+}
+.slider::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 20px; height: 20px; border-radius: 4px;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.toggle input:checked + .slider { background: var(--amber); }
+.toggle input:checked + .slider::after { transform: translateX(20px); }
+.toggle input:focus-visible + .slider { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* ---------- 15. Forms ---------- */
+.form { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.form input, .form select {
+  padding: 12px;
+  font-size: 14.5px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--glass-border);
+}
+.form select option { background: var(--card); }
+.form input::placeholder { color: #64748B; }
+.form input:focus, .form select:focus { outline: none; border-color: var(--crimson); box-shadow: 0 0 0 3px rgba(255, 42, 85, 0.2); }
+.form-msg { font-size: 12.5px; min-height: 16px; }
+.form-msg.error { color: var(--crimson); }
+.form-msg.ok { color: var(--emerald); }
+
+/* ---------- 16. Lists ---------- */
+.list { list-style: none; }
+.list > li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--glass-border);
+}
+.list.compact > li { background: rgba(255, 255, 255, 0.025); }
+.item-main { flex: 1; min-width: 0; }
+.item-title { font-weight: 700; font-size: 14.5px; }
+.item-sub { font-size: 12.5px; color: var(--muted); }
+.item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.avatar {
+  width: 40px; height: 40px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  font-weight: 800;
+  font-family: var(--font-head);
+  background: #22283A;
+  border: 1px solid var(--glass-border);
+}
+.number-badge {
+  min-width: 54px; flex-shrink: 0;
+  padding: 8px 6px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--crimson);
+  border-radius: 10px;
+  background: rgba(255, 42, 85, 0.12);
+  border: 1px solid rgba(255, 42, 85, 0.3);
+}
+.empty { justify-content: center !important; color: var(--muted); font-size: 13.5px; }
+
+.log-item { flex-direction: column; align-items: stretch !important; gap: 4px !important; }
+.log-top { display: flex; justify-content: space-between; align-items: center; }
+.badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
+.badge.active { background: var(--crimson); color: #fff; }
+.badge.resolved { background: rgba(16, 185, 129, 0.15); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.4); }
+.log-item a { color: var(--amber); font-size: 12.5px; }
+
+/* ---------- 17. Bottom tab bar ---------- */
+.tabbar {
+  display: flex;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(13, 15, 20, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--glass-border);
+}
+.tab {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 7px 0;
+  border: none; background: none;
+  border-radius: 8px;
+  font-size: 11px; font-weight: 600;
+  color: var(--muted);
+  transition: color 0.2s, background 0.2s, transform 0.12s;
+}
+.tab:active { transform: scale(0.96); }
+.tab .ico { width: 21px; height: 21px; }
+.tab.active { color: var(--text); background: rgba(255, 42, 85, 0.12); }
+.tab.active .ico { color: var(--crimson); }
+
+/* ---------- 18. Fake incoming call screen ---------- */
+.fake-call {
+  position: absolute; inset: 0;
+  z-index: 50;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 70px 30px 60px;
+  background: linear-gradient(180deg, #1B2333 0%, #0D0F14 70%);
+  animation: rise 0.35s ease;
+}
+.fc-top { text-align: center; }
+.fc-status { color: var(--muted); font-size: 14px; margin-bottom: 30px; }
+.fc-avatar {
+  width: 110px; height: 110px;
+  margin: 0 auto 18px;
+  display: grid; place-items: center;
+  font-family: var(--font-head);
+  font-size: 44px; font-weight: 800;
+  border-radius: 50%;
+  background: #2A3142;
+  border: 1px solid var(--glass-border);
+}
+.fc-name { font-size: 32px; font-weight: 700; }
+.fc-number { color: var(--muted); margin-top: 6px; }
+.fc-actions { display: flex; justify-content: space-around; }
+.fc-btn {
+  width: 72px; height: 72px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: none; border-radius: 50%;
+  font-size: 26px; color: #fff;
+  transition: transform 0.12s;
+}
+.fc-btn:active { transform: scale(0.94); }
+.fc-btn small { position: absolute; transform: translateY(52px); font-size: 12px; color: var(--muted); }
+.fc-btn.decline { background: #FF3B30; }
+.fc-btn.accept { background: #34C759; }
+.fc-btn .ico { width: 30px; height: 30px; }
+.fc-btn .hangup { transform: rotate(135deg); }
+
+/* ---------- 18b. Legal links & pages ---------- */
+.legal-links {
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  padding: 8px 0 4px;
+  font-size: 12px; color: var(--muted);
+}
+.legal-links button {
+  border: none; background: none; padding: 4px;
+  font-size: 12px; color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.legal-page {
+  position: absolute; inset: 0;
+  z-index: 40;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.legal-head {
+  position: sticky; top: 0;
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--glass-border);
+}
+.legal-head h2 { font-size: 18px; }
+.legal-body { padding: 16px 18px 40px; font-size: 14px; line-height: 1.6; }
+.legal-body h3 { font-size: 15px; margin: 18px 0 6px; }
+.legal-body p, .legal-body ul { margin-bottom: 8px; color: #D7DCE3; }
+.legal-body ul { padding-left: 18px; }
+.legal-body .btn { margin: 6px 0 4px; }
+
+/* ---------- 19. Toast ---------- */
+.toast {
+  position: absolute;
+  left: 50%; bottom: 92px;
+  z-index: 60;
+  max-width: 88%;
+  padding: 11px 16px;
+  font-size: 13px; font-weight: 500;
+  text-align: center;
+  border-radius: 14px;
+  background: rgba(28, 33, 48, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translate(-50%, 16px) scale(0.96);
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+/* ---------- 20. Full-screen flash & strobe ---------- */
+.flash {
+  position: fixed; inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  background: rgba(255, 42, 85, 0.3);
+}
+.flash.on { animation: flash 0.5s infinite; }
+/* Strobe kept under 3 flashes per second (photosensitive-safety guideline) */
+.flash.strobe { animation: strobe 0.4s steps(1) infinite; }
+
+/* ---------- 21. Animations ---------- */
+@keyframes radarPulse {
+  0%   { transform: scale(0.95); opacity: 0.8; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+@keyframes alertPulse { 50% { opacity: 0.6; } }
+@keyframes blink { 50% { opacity: 0.2; } }
+@keyframes flash { 50% { opacity: 1; } }
+@keyframes strobe {
+  0%  { opacity: 1; background: #fff; }
+  50% { opacity: 1; background: var(--crimson); }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes accPulse { 50% { transform: translate(-50%, -50%) scale(1.15); opacity: 0.7; } }
+@keyframes slideFromRight { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes slideFromLeft  { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Respect users who turn off animations in their device settings */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+  .sos-stage { transform: scale(0.88); margin: 4px auto -10px; }
+  .tools { gap: 6px; }
+  .tool { padding: 10px 8px; }
+}
+
+/* Space between a card's short description and the buttons below it */
+.card > p.small { margin-bottom: 10px; }

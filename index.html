@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<!--
+  ==========================================================
+  SheSafe: Women Safety & Emergency Alert Web Application
+  VTU 2025 Scheme | 3rd Semester | Community / Societal Project
+  Course Code: 1BCP308 | Sl. No. 25 | PO 6 | SDGs 5, 11, 16
+  ----------------------------------------------------------
+  Files: index.html (structure), style.css (design), script.js (logic)
+  No frameworks, no paid APIs. Google Fonts load when online;
+  without internet the app falls back to built-in system fonts.
+  ==========================================================
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0D0F14">
+  <title>SheSafe | Women Safety & Emergency Alert</title>
+  <meta name="description" content="SheSafe sends an SOS with your live location to trusted contacts and lists emergency helplines.">
+
+  <!-- Favicon: a crimson shield, drawn as SVG and embedded in the page (no extra file needed) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230D0F14'/%3E%3Cpath d='M12 3.5 5.5 6v5c0 4.2 2.8 8 6.5 9 3.7-1 6.5-4.8 6.5-9V6L12 3.5Z' fill='%23FF2A55'/%3E%3C/svg%3E">
+
+  <!-- Google Fonts (optional: the app still works offline with fallback fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- The whole app sits inside this "phone frame" -->
+  <div class="app" id="app">
+
+    <!-- Crimson glow that covers the app when SOS is active -->
+    <div class="alert-overlay" aria-hidden="true"></div>
+
+    <!-- ================= TOP HEADER ================= -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <!-- simple shield icon drawn with SVG -->
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Z" fill="currentColor"/></svg>
+        </div>
+        <div>
+          <h1>SheSafe</h1>
+          <p class="tagline">Women Safety &amp; Emergency Alert</p>
+        </div>
+      </div>
+      <span class="status-pill safe" id="statusPill"><i></i><b id="statusText">SAFE</b></span>
+    </header>
+
+    <!-- ================= SOS ACTIVE BANNER ================= -->
+    <div class="sos-banner hidden" id="sosBanner" role="alert">
+      <div class="sos-banner-text">
+        <strong>SOS ACTIVE</strong>
+        <span class="mono" id="sosBannerId">Getting alert ready</span>
+      </div>
+      <button class="btn btn-safe" id="btnSafe">Stop / I Am Safe</button>
+    </div>
+
+    <!-- ================= MAIN CONTENT (4 views) ================= -->
+    <main class="content" id="content">
+
+      <!-- ---------- VIEW 1: SOS HOME ---------- -->
+      <section class="view active" id="view-home">
+
+        <!-- Trigger mode: tap + countdown OR press and hold -->
+        <div class="mode-row">
+          <div class="segmented" role="radiogroup" aria-label="SOS trigger mode">
+            <button class="seg active" data-mode="tap" role="radio" aria-checked="true">Tap + 3s</button>
+            <button class="seg" data-mode="hold" role="radio" aria-checked="false">Hold 3s</button>
+          </div>
+          <button class="icon-toggle on" id="soundToggle" aria-pressed="true" title="SOS beep sound">
+            <svg class="ico ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><svg class="ico ico-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg><span id="soundLabel">Sound on</span>
+          </button>
+        </div>
+
+        <!-- Radar SOS button with SVG countdown ring -->
+        <div class="sos-stage" id="sosStage">
+          <span class="radar-ring r1"></span>
+          <span class="radar-ring r2"></span>
+          <span class="radar-ring r3"></span>
+
+          <!-- Countdown ring: circle stroke fills over 3 seconds -->
+          <svg class="countdown-ring" viewBox="0 0 220 220" aria-hidden="true">
+            <circle class="ring-track" cx="110" cy="110" r="102"></circle>
+            <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="102"></circle>
+          </svg>
+
+          <button class="sos-btn" id="sosBtn" aria-label="Send SOS emergency alert">
+            <span class="sos-text" id="sosText">SOS</span>
+            <span class="sos-sub" id="sosSub">Tap for help</span>
+          </button>
+        </div>
+
+        <p class="hint" id="sosHint">Tap once. You get 3 seconds to cancel.</p>
+        <button class="btn btn-ghost cancel-btn hidden" id="cancelBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Cancel SOS</button>
+
+        <!-- Dispatch card (shown after SOS fires) -->
+        <div class="card dispatch hidden" id="dispatchCard">
+          <h2 class="card-title">Send alert to trusted contacts</h2>
+          <p class="small muted">Message and live location link are ready.</p>
+          <textarea id="alertMessage" rows="5" readonly aria-label="Emergency message preview"></textarea>
+          <div class="btn-row">
+            <button class="btn btn-whatsapp" id="btnWhatsApp">WhatsApp</button>
+            <button class="btn btn-sms" id="btnSMS">SMS</button>
+            <button class="btn btn-glass" id="btnCopy">Copy</button>
+          </div>
+          <ul class="contact-send-list" id="contactSendList"></ul>
+          <a class="btn btn-red full" href="tel:112"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Call 112 · National Emergency</a>
+        </div>
+
+        <!-- Quick safety tools -->
+        <h3 class="section-label">Quick safety tools</h3>
+        <div class="tools">
+          <button class="tool" id="btnFakeCall">
+            <span class="tool-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span>
+            <span class="tool-name">Fake Call</span>
+            <span class="tool-sub" id="fakeCallSub">Rings in 5s</span>
+          </button>
+          <button class="tool" id="btnSiren" aria-pressed="false">
+            <span class="tool-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span>
+            <span class="tool-name">Loud Siren</span>
+            <span class="tool-sub" id="sirenSub">Off</span>
+          </button>
+          <button class="tool" id="btnStrobe" aria-pressed="false">
+            <span class="tool-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span>
+            <span class="tool-name">Screen Strobe</span>
+            <span class="tool-sub" id="strobeSub">Off</span>
+          </button>
+        </div>
+
+        <!-- Live radar / map preview card -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Live Location Radar</h2>
+            <span class="tag" id="locSource">Not fetched</span>
+          </div>
+
+          <div class="radar" id="radar">
+            <div class="radar-grid"></div>
+            <div class="radar-sweep"></div>
+            <div class="radar-accuracy" id="radarAccuracy"></div>
+            <div class="radar-me" title="You"></div>
+            <div id="radarPins"></div>
+            <span class="radar-scale mono" id="radarScale">range</span>
+          </div>
+
+          <div class="loc-grid">
+            <div><span class="label">Latitude</span><span class="value mono" id="latVal">Not set</span></div>
+            <div><span class="label">Longitude</span><span class="value mono" id="lngVal">Not set</span></div>
+            <div><span class="label">Accuracy</span><span class="value mono" id="accVal">Not set</span></div>
+            <div><span class="label">Nearest police</span><span class="value mono" id="nearVal">Not set</span></div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-glass" id="btnGetLoc">Get My Location</button>
+            <a class="btn btn-green disabled" id="btnMap" href="#" target="_blank" rel="noopener">Open Google Maps</a>
+          </div>
+
+          <label class="toggle">
+            <input type="checkbox" id="demoToggle">
+            <span class="slider" aria-hidden="true"></span>
+            <span class="toggle-text">Simulate Campus Location (Demo Mode)<br>
+              <small class="muted mono">GNDEC Bidar · 17.9104, 77.5199</small></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- ---------- VIEW 2: CONTACTS ---------- -->
+      <section class="view" id="view-contacts">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Trusted Contacts</h2>
+            <span class="tag mono" id="contactCount">0 / 5</span>
+          </div>
+          <p class="small muted">Up to 5 people who receive your SOS. Saved on this device only.</p>
+          <form id="contactForm" class="form" autocomplete="off">
+            <input type="text" id="cName" placeholder="Name (e.g. Ayesha)" maxlength="30" required>
+            <input type="tel" id="cPhone" placeholder="Phone (e.g. 919876543210)" maxlength="15" required>
+            <select id="cRelation" required>
+              <option value="">Select relation</option>
+              <option>Mother</option><option>Father</option><option>Sister</option>
+              <option>Brother</option><option>Friend</option><option>Spouse</option>
+              <option>Guardian</option><option>Other</option>
+            </select>
+            <button type="submit" class="btn btn-red full">+ Add Contact</button>
+            <p class="form-msg" id="formMsg" aria-live="polite"></p>
+          </form>
+        </div>
+        <ul class="list" id="contactList"></ul>
+      </section>
+
+      <!-- ---------- VIEW 3: NEARBY HELP ---------- -->
+      <section class="view" id="view-police">
+        <div class="card">
+          <h2 class="card-title">National Helplines</h2>
+          <ul class="list compact" id="helplineList"></ul>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Police Stations · Bidar</h2>
+          <p class="notice">
+            <strong>Sample data:</strong> station phone numbers and distances are placeholders
+            for the project demo. Verify with Bidar District Police before real use.
+            Until a number is verified, the Call button dials <strong>112</strong>.
+          </p>
+          <ul class="list compact" id="policeList"></ul>
+        </div>
+      </section>
+
+      <!-- ---------- VIEW 4: ALERT LOG ---------- -->
+      <section class="view" id="view-log">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">SOS Alert Log</h2>
+            <span class="tag mono" id="logCount">0 alerts</span>
+          </div>
+          <p class="small muted">FIFO Queue: the oldest alert is first, new alerts join at the end.</p>
+          <div class="btn-row">
+            <button class="btn btn-glass" id="btnDequeue">Remove Oldest (Dequeue)</button>
+            <button class="btn btn-red" id="btnClearLog">Clear Log</button>
+          </div>
+        </div>
+        <ul class="list" id="logList"></ul>
+      </section>
+
+      <!-- Legal links, shown at the bottom of every screen -->
+      <footer class="legal-links">
+        <button type="button" data-legal="privacyPage">Privacy Policy</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" data-legal="termsPage">Terms and Conditions</button>
+      </footer>
+    </main>
+
+    <!-- ================= BOTTOM TAB BAR ================= -->
+    <nav class="tabbar" aria-label="Main navigation">
+      <button class="tab active" data-view="view-home"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg></span>SOS</button>
+      <button class="tab" data-view="view-contacts"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>Contacts</button>
+      <button class="tab" data-view="view-police"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>Nearby Help</button>
+      <button class="tab" data-view="view-log"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>Alert Log</button>
+    </nav>
+
+    <!-- ================= FAKE INCOMING CALL SCREEN ================= -->
+    <div class="fake-call hidden" id="fakeCall" role="dialog" aria-label="Incoming call">
+      <div class="fc-top">
+        <p class="fc-status" id="fcStatus">Incoming call…</p>
+        <div class="fc-avatar" id="fcAvatar">M</div>
+        <h2 class="fc-name" id="fcName">Mom</h2>
+        <p class="fc-number mono" id="fcNumber">mobile</p>
+      </div>
+      <div class="fc-actions" id="fcRinging">
+        <button class="fc-btn decline" id="fcDecline" aria-label="Decline"><svg class="ico hangup" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><small>Decline</small></button>
+        <button class="fc-btn accept" id="fcAccept" aria-label="Accept"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><small>Accept</small></button>
+      </div>
+      <div class="fc-actions hidden" id="fcInCall">
+        <button class="fc-btn decline" id="fcEnd" aria-label="End call"><svg class="ico hangup" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><small>End</small></button>
+      </div>
+    </div>
+
+    <!-- ================= PRIVACY POLICY PAGE ================= -->
+    <!-- Before publishing: replace the contact line with your own college email. -->
+    <article class="legal-page hidden" id="privacyPage" aria-labelledby="privacyTitle">
+      <div class="legal-head">
+        <button type="button" class="btn btn-glass btn-small legal-close">Back</button>
+        <h2 id="privacyTitle">Privacy Policy</h2>
+      </div>
+      <div class="legal-body">
+        <p class="muted small">Effective date: 5 December 2026</p>
+        <p>SheSafe is a student community project (VTU course 1BCP308) at Guru Nanak Dev Engineering College, Bidar. This policy explains what the app does with your information.</p>
+
+        <h3>What the app stores</h3>
+        <p>The trusted contacts you add (name, phone number, relation), your SOS alert history (time, coordinates, status) and your settings are saved in your browser's local storage on this device only. SheSafe has no server and no user accounts, and it does not upload this data anywhere.</p>
+
+        <h3>Your location</h3>
+        <p>The app reads your location only when you tap SOS or Get My Location, and only after your browser asks for and receives your permission. The coordinates are shown on screen, saved in your alert history on this device, and added to the alert message you choose to send.</p>
+
+        <h3>When information leaves your device</h3>
+        <ul>
+          <li>When you tap WhatsApp, SMS or Call, the message or number is handed to that app on your phone. You choose whether to send it, and that app's own privacy policy applies.</li>
+          <li>Map and Directions buttons open Google Maps, which receives the coordinates or place name in the link.</li>
+          <li>When you are online, the page loads its fonts from Google Fonts, which can see your IP address. Offline, the app uses fonts built into your device.</li>
+        </ul>
+
+        <h3>No tracking</h3>
+        <p>SheSafe uses no cookies, analytics, advertising or third-party tracking scripts.</p>
+
+        <h3>Deleting your data</h3>
+        <p>You can delete everything SheSafe has saved on this device with the button below, or by clearing this site's data in your browser settings.</p>
+        <button type="button" class="btn btn-ghost" id="btnDeleteData">Delete all my SheSafe data</button>
+
+        <h3>Changes and contact</h3>
+        <p>If this policy changes, the effective date above will be updated. For questions, contact the SheSafe project team at GNDEC, Bidar.</p>
+      </div>
+    </article>
+
+    <!-- ================= TERMS AND CONDITIONS PAGE ================= -->
+    <article class="legal-page hidden" id="termsPage" aria-labelledby="termsTitle">
+      <div class="legal-head">
+        <button type="button" class="btn btn-glass btn-small legal-close">Back</button>
+        <h2 id="termsTitle">Terms and Conditions</h2>
+      </div>
+      <div class="legal-body">
+        <p class="muted small">Effective date: 5 December 2026</p>
+        <p>By using SheSafe you agree to these terms.</p>
+
+        <h3>1. Not an emergency service</h3>
+        <p>SheSafe helps you contact people and services faster. It does not contact the police or any emergency service by itself. In danger, call <strong>112</strong> directly.</p>
+
+        <h3>2. Sending alerts</h3>
+        <p>Alerts are sent only through WhatsApp, SMS or a phone call that you open and confirm. Delivery depends on your phone, network, balance and those apps. SheSafe cannot confirm that a message was delivered or read.</p>
+
+        <h3>3. Location accuracy</h3>
+        <p>Location comes from your device and can be inaccurate or unavailable indoors, without GPS, or when permission is denied. Demo Mode uses a fixed campus location and must not be used in a real emergency.</p>
+
+        <h3>4. Police station information</h3>
+        <p>Police station phone numbers and positions in this version are sample data for demonstration. Distances are estimates. Until a number is verified, the Call button dials 112. National helpline numbers (112, 181, 1091, 100) are official all-India numbers.</p>
+
+        <h3>5. Fake call, siren and strobe</h3>
+        <p>These tools are meant to help you leave an unsafe situation or attract attention. Do not use them to mislead or disturb others. The screen strobe flashes light and may not suit people with photosensitive conditions.</p>
+
+        <h3>6. Your responsibilities</h3>
+        <p>Add only contacts who have agreed to receive alerts from you, keep their numbers up to date, and do not send false alerts.</p>
+
+        <h3>7. No warranty</h3>
+        <p>SheSafe is a free student project provided as it is, without any guarantee that it will work at all times. To the extent the law allows, the project team is not liable for any loss arising from its use or from a failure to send an alert.</p>
+
+        <h3>8. Changes</h3>
+        <p>These terms may be updated. The effective date above shows the latest version.</p>
+      </div>
+    </article>
+
+    <!-- Floating toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Full-screen flash used by countdown and strobe -->
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
